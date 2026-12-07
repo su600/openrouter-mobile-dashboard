@@ -242,7 +242,8 @@
   .copilot-model-name > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #copilot-section { display: none; }
   body.gh-mode #copilot-section { display: block; }
-  body.gh-mode .container > .card:not(#copilot-section) { display: none !important; }
+  body.gh-mode .container > .card:not(#copilot-section):not(#model-price-card) { display: none !important; }
+  body.gh-mode #model-price-card { display: block !important; }
   body.gh-mode #openrouter-usage-breakdown { display: none !important; }
   .copilot-section-title { color: var(--text-muted); font-size: 12px; margin: 14px 0 8px; }
   .copilot-models table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -966,18 +967,32 @@
   .container > .card:nth-child(5) { animation-delay: 0.16s; }
   .container > .card:nth-child(6) { animation-delay: 0.2s; }
 
-  /* ===== 旗舰模型价格对比（GPT vs Claude） ===== */
+  /* ===== 旗舰模型价格对比（GPT vs Claude vs Gemini） ===== */
+  /* 默认（手机）：横向排列、每屏只显示 2 列，可横向滑动查看右侧的 Gemini */
   .price-compare {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-auto-flow: column;
+    grid-auto-columns: calc(50% - 5px);
     gap: 10px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
   }
   .price-col + .price-col { padding-left: 10px; border-left: 1px solid var(--divider); }
   @media (min-width: 768px) {
-    .price-compare { gap: 18px; }
+    .price-compare {
+      grid-auto-flow: row;
+      grid-auto-columns: auto;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      overflow-x: visible;
+      scroll-snap-type: none;
+      gap: 18px;
+    }
     .price-col + .price-col { padding-left: 18px; }
   }
-  .price-col { min-width: 0; }
+  .price-col { min-width: 0; scroll-snap-align: start; }
   .price-col-head {
     display: flex;
     align-items: center;
@@ -1319,9 +1334,9 @@
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" id="model-price-card">
       <div class="card-title">
-        <span>旗舰模型价格对比 · GPT vs Claude</span>
+        <span>御三家模型对比</span>
         <div class="header-actions">
           <button class="refresh-btn latest-model-btn" id="latest-model-btn" onclick="openLatestModelModal()" title="查看 Claude / GPT 三档 latest 别名实际指向的模型">Latest Model</button>
           <button class="refresh-btn" id="price-refresh-btn" onclick="refreshModelPrices()" title="重新拉取最新价格">刷新</button>
@@ -2090,7 +2105,7 @@ function escapeHtml(s) {
   }[c]));
 }
 
-// ===== 旗舰模型价格对比（GPT vs Claude）=====
+// ===== 旗舰模型价格对比（GPT vs Claude vs Gemini）=====
 function fmtPerMillion(v) {
   if (v === null || v === undefined || !Number.isFinite(Number(v))) return "—";
   const val = Number(v);

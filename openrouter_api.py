@@ -149,7 +149,11 @@ PRICES_CACHE_TTL = 3600
 PRICE_FAMILIES = [
     {"key": "gpt", "label": "GPT 家族", "prefix": "openai/", "keyword": "gpt"},
     {"key": "claude", "label": "Claude 家族", "prefix": "anthropic/", "keyword": "claude"},
+    {"key": "gemini", "label": "Gemini 家族", "prefix": "google/", "keyword": "gemini"},
 ]
+
+# Gemini 家族中非文本旗舰的变体（图像 / 语音 / 向量 / 自定义工具），不参与对比
+GEMINI_EXCLUDE_KEYS = ("image", "tts", "embedding", "customtools")
 
 
 def _price_per_million(value):
@@ -174,6 +178,8 @@ def _model_major_version(model_id, family):
     """从模型 ID 解析大版本号：gpt-6-astra -> 6；claude-opus-5.5 -> 5。"""
     if family == "gpt":
         m = re.search(r"gpt-(\d+)", model_id)
+    elif family == "gemini":
+        m = re.search(r"gemini-(\d+)", model_id)
     else:
         m = re.search(r"claude-[a-z]+-(\d+)", model_id)
     return int(m.group(1)) if m else None
@@ -186,6 +192,10 @@ def _model_series(model_id, family):
     if family == "gpt":
         m = re.match(r"openai/gpt-\d+(?:\.\d+)?-(.+)$", model_id)
         return m.group(1) if m else model_id
+    if family == "gemini":
+        # gemini-3.1-pro-preview -> pro；gemini-3.5-flash-lite -> flash-lite
+        m = re.match(r"google/gemini-\d+(?:\.\d+)?-(.+)$", model_id)
+        return re.sub(r"-preview$", "", m.group(1)) if m else model_id
     m = re.match(r"anthropic/claude-([a-z]+)-\d", model_id)
     return m.group(1) if m else model_id
 
@@ -205,6 +215,9 @@ def build_flagship_families(models):
                 continue
             # GPT 家族的 Pro 变体与基础版同价且实用价值低，不展示
             if key == "gpt" and "pro" in m.get("name", "").lower():
+                continue
+            # Gemini 家族排除图像 / 语音 / 向量 / 自定义工具变体
+            if key == "gemini" and any(k in mid for k in GEMINI_EXCLUDE_KEYS):
                 continue
             ver = _model_major_version(mid, key)
             if ver is None:

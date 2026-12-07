@@ -53,11 +53,23 @@ class TestBuildFlagshipFamilies(unittest.TestCase):
             M("anthropic/claude-opus-5.5", "Anthropic: Claude Opus 5.5", "4e-6", "2e-5", created=21),
             M("anthropic/claude-sonnet-5", "Anthropic: Claude Sonnet 5", "2e-6", "1e-5", created=22),
             M("anthropic/claude-haiku-4.5", "Anthropic: Claude Haiku 4.5", "1e-6", "5e-6", created=5),
+            # Gemini：最新代 v4（代号系列），排除 :batch / image / 上一代 3.x
+            M("google/gemini-4-neon", "Google: Gemini 4 Neon", "1e-6", "1e-5", created=30),
+            M("google/gemini-4-neon:batch", "Google: Gemini 4 Neon (batch)", "5e-7", "5e-6", created=30),
+            M("google/gemini-3-pro-image-preview", "Google: Nano Banana Pro", "2e-6", "1.2e-4", created=31),
+            M("google/gemini-3.1-pro-preview", "Google: Gemini 3.1 Pro Preview", "2e-6", "1.2e-5", created=3),
         ]
 
     def test_families_shape(self):
         fams = {f["key"]: f for f in api.build_flagship_families(self.models)}
-        self.assertEqual(set(fams), {"gpt", "claude"})
+        self.assertEqual(set(fams), {"gpt", "claude", "gemini"})
+
+    def test_gemini_latest_gen_is_rightmost_family(self):
+        fams = api.build_flagship_families(self.models)
+        self.assertEqual([f["key"] for f in fams], ["gpt", "claude", "gemini"])
+        gemini = fams[-1]
+        self.assertEqual(gemini["generation"], 4)
+        self.assertEqual([m["name"] for m in gemini["models"]], ["Gemini 4 Neon"])
 
     def test_gpt_latest_gen_and_no_pro(self):
         gpt = {f["key"]: f for f in api.build_flagship_families(self.models)}["gpt"]
