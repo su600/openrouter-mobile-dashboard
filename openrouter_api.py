@@ -155,6 +155,9 @@ PRICE_FAMILIES = [
 # Gemini 家族中非文本旗舰的变体（图像 / 语音 / 向量 / 自定义工具），不参与对比
 GEMINI_EXCLUDE_KEYS = ("image", "tts", "embedding", "customtools")
 
+# Claude 家族中不参与对比的系列（Mythos）
+CLAUDE_EXCLUDE_KEYS = ("mythos",)
+
 
 def _price_per_million(value):
     """OpenRouter 的价格是「每 token 的美元数」，统一换算成 USD / 百万 tokens。"""
@@ -218,6 +221,9 @@ def build_flagship_families(models):
                 continue
             # Gemini 家族排除图像 / 语音 / 向量 / 自定义工具变体
             if key == "gemini" and any(k in mid for k in GEMINI_EXCLUDE_KEYS):
+                continue
+            # Claude 家族排除 Mythos 系列
+            if key == "claude" and any(k in mid for k in CLAUDE_EXCLUDE_KEYS):
                 continue
             ver = _model_major_version(mid, key)
             if ver is None:

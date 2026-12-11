@@ -53,6 +53,8 @@ class TestBuildFlagshipFamilies(unittest.TestCase):
             M("anthropic/claude-opus-5.5", "Anthropic: Claude Opus 5.5", "4e-6", "2e-5", created=21),
             M("anthropic/claude-sonnet-5", "Anthropic: Claude Sonnet 5", "2e-6", "1e-5", created=22),
             M("anthropic/claude-haiku-4.5", "Anthropic: Claude Haiku 4.5", "1e-6", "5e-6", created=5),
+            # Mythos 系列不参与对比，即使是最新版也排除
+            M("anthropic/claude-mythos-5.5", "Anthropic: Claude Mythos 5.5", "1e-5", "5e-5", created=40),
             # Gemini：最新代 v4（代号系列），排除 :batch / image / 上一代 3.x
             M("google/gemini-4-neon", "Google: Gemini 4 Neon", "1e-6", "1e-5", created=30),
             M("google/gemini-4-neon:batch", "Google: Gemini 4 Neon (batch)", "5e-7", "5e-6", created=30),
@@ -63,6 +65,10 @@ class TestBuildFlagshipFamilies(unittest.TestCase):
     def test_families_shape(self):
         fams = {f["key"]: f for f in api.build_flagship_families(self.models)}
         self.assertEqual(set(fams), {"gpt", "claude", "gemini"})
+
+    def test_claude_excludes_mythos(self):
+        claude = {f["key"]: f for f in api.build_flagship_families(self.models)}["claude"]
+        self.assertFalse(any("mythos" in m["id"] for m in claude["models"]))
 
     def test_gemini_latest_gen_is_rightmost_family(self):
         fams = api.build_flagship_families(self.models)
